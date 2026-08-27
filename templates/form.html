@@ -1,1 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oddtown or Eventown</title>
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.12.1/themes/base/jquery-ui.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .container {
+            width: 100%;
+            height: 100%;
+            background-color: #fff;
+            padding: 20px;
+            box-sizing: border-box;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        form {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        form label {
+            font-size: 1.2rem;
+            color: #333;
+            margin-right: 10px;
+        }
+
+        form input[type="number"] {
+            padding: 8px;
+            font-size: 1rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        form button[type="submit"] {
+            padding: 10px 20px;
+            font-size: 1rem;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        form button[type="submit"]:hover {
+            background-color: #45a049;
+        }
+
+        #drag-drop-area {
+            display: none;
+            margin-top: 20px;
+        }
+
+        #drag-drop-area h2 {
+            font-size: 1.8rem;
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        #people {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .person {
+            display: inline-block;
+            width: 50px;
+            height: 50px;
+            margin: 5px;
+            background-color: lightblue;
+            text-align: center;
+            line-height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid #4CAF50;
+            transition: transform 0.2s ease;
+        }
+
+        .person:hover {
+            transform: scale(1.1);
+        }
+
+        .club-container {
+            white-space: nowrap;
+            overflow-x: auto;
+            margin-bottom: 20px;
+            padding: 10px 0;
+            display: flex;
+            flex-wrap: nowrap;
+        }
+
+        .club {
+            display: inline-block;
+            width: 200px;
+            margin: 10px;
+            padding: 10px;
+            background-color: lightgreen;
+            vertical-align: top;
+            border: 2px dashed #000;
+            border-radius: 8px;
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s ease;
+            overflow: auto; /* Allow scrolling if content overflows */
+        }
+
+        .club .person {
+            margin: 2px;
+            background-color: lightblue;
+            border: 2px solid #4CAF50;
+        }
+
+        #scroll-left,
+        #scroll-right {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 10px;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: #333;
+            transition: background-color 0.3s ease;
+            z-index: 1000;
+        }
+
+        #scroll-left:hover,
+        #scroll-right:hover {
+            background-color: rgba(0, 0, 0, 0.1);
+        }
+
+        #scroll-left {
+            left: 10px;
+        }
+
+        #scroll-right {
+            right: 10px;
+        }
+
+        #result {
+            display: none;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        #result-text {
+            font-size: 1.5rem;
+            color: #333;
+        }
+
+        .info-buttons {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 1001;
+        }
+
+        .info-button {
+            padding: 10px 15px;
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-right: 10px;
+        }
+
+        .info-button:hover {
+            background-color: #0056b3;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1002;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.4);
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 600px;
+            border-radius: 10px;
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .close:hover,
+        .close:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        #footer {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    background-color: #333;
+    color: white;
+    text-align: center;
+    padding: 10px 0;
+    font-size: 0.9rem;
+    box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.2);
+}
+
+#footer a {
+    color: #00bfff;
+    text-decoration: none;
+}
+
+#footer a:hover {
+    text-decoration: underline;
+}
+
+#error-message {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.8);
+    color: white;
+    text-align: center;
+    padding-top: 20%;
+    font-size: 1.5rem;
+    z-index: 10000;
+}
+
+#error-message p {
+    margin: 0;
+    padding: 20px;
+    background-color: #333;
+    border-radius: 10px;
+    display: inline-block;
+}
+
+
+    </style>
+</head>
+<body>
+    <div id="error-message">
+    <p>Please use a desktop or laptop to view this site.</p>
+</div>
+
+    <div class="container">
+        <div class="info-buttons">
+            <button class="info-button" id="info-button">Learn About Oddtown/Eventown</button>
+            <button class="info-button" id="how-to-play-button">How to Play</button>
+        </div>
+        <h1>Oddtown or Eventown</h1>
+        <form id="initial-form">
+            <label for="num_people">Number of People:</label>
+            <input type="number" id="num_people" min=1 name="num_people" required><br><br>
+
+            <label for="num_clubs">Number of Clubs:</label>
+            <input type="number" id="num_clubs" min=1 name="num_clubs" required><br><br>
+            <label for="town_type">Town Type: Enter 0 for oddtown and 1 for eventown.</label>
+            <input type="number" id="town_type" min=0 max=1 name="town_type" required><br><br>
+
+
+            <!-- <select id="town_type" name="town_type" required>
+                <option value="oddtown">Oddtown</option>
+                <option value="eventown">Eventown</option>
+            </select><br><br>
+
+            <input type="hidden" name="town_type" value="$( '#select option:selected' ).val()"> -->
+
+            <button type="submit">Generate</button>
+        </form>
+        <h2 id="fun-fact-message" style="color: red; display: none; text-align: center; margin-top: 20px;"></h2>
+
+        <div id="drag-drop-area">
+            <h2>Drag People into Clubs</h2>
+            <div id="people"></div>
+            <div class="club-container" id="clubs-container">
+                <div id="clubs"></div>
+            </div>
+            <button id="check-result">Check Oddtown or Eventown</button>
+        </div>
+
+        <div id="result">
+            <h2>Result: <span id="result-text"></span></h2>
+            <button id="check-max-min" style="display: none;">Check Maximal/Minimal</button>
+        </div>
+
+       <div id="footer">
+    <div id="name">
+        Designed by Hari Prapan<br>
+        <a href="https://sites.google.com/ds.study.iitm.ac.in/hari-prapan">sites.google.com/ds.study.iitm.ac.in/hari-prapan</a>
+    </div>
+</div>
+
+
+        <button id="scroll-left">&lt;</button>
+        <button id="scroll-right">&gt;</button>
+    </div>
+
+    <!-- Oddtown/Eventown Theory Modal -->
+   <div id="infoModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Theories of Oddtown and Eventown</h2>
+            <p>
+                Oddtown and Eventown are interesting concepts in graph theory and combinatorial design.
+                <br><br>
+                In Oddtown, each club has an odd number of members, and any two clubs share an even number of members.
+                This creates a unique structure where certain constraints are maintained across all subsets of people.
+                <br><br>
+                In Eventown, each club has an even number of members, and any two clubs share an even number of members.
+                This too creates a unique structure with its own constraints and properties.
+                <br><br>
+                Both Oddtown and Eventown have important implications in mathematics and computer science, particularly in areas dealing with data structures, algorithms, and combinatorial optimization.
+            <h3>
+                Some properties of Oddtown:
+            </h3>
+            1. Under oddtown, it is impossible to form more clubs
+            than the number of citizens. (Try creating more clubs than number of people and check whether you are able to form oddtown or not)
+            <h3>Some properties of eventown</h3>
+            1. Under eventown , you can't have more than 2^[n/2] clubs where n is no.of people and [ ] denotes floor function.
+        </p>
+        </div>
+    </div>
+
+    <!-- How to Play Modal -->
+   <div id="howToPlayModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>How to Play</h2>
+            <p>
+                1. Enter the number of people and clubs you want to generate and click "Generate".
+                <br><br>
+                2. Drag people from the "People" area into the "Clubs".
+                <br><br>
+                3. You can move people between clubs or back to the "People" area.
+                <br><br>
+                4. Once you're satisfied with the arrangement, click "Check Oddtown or Eventown" to see the result.
+                <br><br>
+                5. The game will analyze the arrangement and tell you whether it fits the criteria for Oddtown or Eventown.
+            </p>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.min.js"></script>
+    <script>
+$(document).ready(function() {
+    $('#initial-form').on('submit', function(event) {
+        event.preventDefault();
+        generatePeopleAndClubs();
+    });
+
+    $('#check-result').on('click', function() {
+        if (checkEmptyClubs()) {
+            alert("Please ensure no club is left empty before checking Oddtown.");
+        } else if (checkDuplicateSets()) {
+            alert("Each club must have a unique set of members. Please correct the duplicates.");
+        } else {
+            checkOddtownEventown();
+        }
+    });
+
+function generatePeopleAndClubs() {
+    const numPeople = parseInt($('#num_people').val());
+    const numClubs = parseInt($('#num_clubs').val());
+
+    const lowerLimit = Math.pow(2, Math.floor(numPeople / 2));
+
+    if (numClubs > lowerLimit) {
+        $('#fun-fact-message').text("Did you know? With this many clubs, you're venturing into the realm where neither Oddtown nor Eventown can be formed!");
+        $('#fun-fact-message').show();
+    } else if (numClubs > numPeople) {
+        $('#fun-fact-message').text("Did you know? With more clubs than people, you won't be forming Oddtown for sure!");
+        $('#fun-fact-message').show();
+    } else {
+        $('#fun-fact-message').hide();
+    }
+           $('#people').empty();
+        for (let i = 1; i <= numPeople; i++) {
+            $('#people').append(`<div class="person" data-id="${i}">P${i}</div>`);
+        }
+
+        $('#clubs').empty();
+        for (let i = 1; i <= numClubs; i++) {
+            $('#clubs').append(`<div class="club" data-id="${i}">Club ${i}</div>`);
+        }
+
+        setDraggableAndDroppable();
+        $('#drag-drop-area').show();
+
+    // Rest of your code for generating people and clubs...
+}
+    function setDraggableAndDroppable() {
+        // Make people draggable from the people area
+        $('#people .person').draggable({
+            helper: "clone",
+            revert: "invalid",
+            start: function(event, ui) {
+                ui.helper.data('original-parent', $(this).parent());
+            }
+        });
+
+        // Make clubs droppable
+        $('.club').droppable({
+            accept: ".person",
+            drop: function(event, ui) {
+                const personId = ui.helper.data('id');
+                if ($(this).find(`.person[data-id='${personId}']`).length === 0) {
+                    const clonedPerson = ui.helper.clone().removeClass('ui-draggable-dragging').css({
+                        position: 'relative',
+                        top: 'auto',
+                        left: 'auto',
+                        margin: '2px'
+                    }).draggable({
+                        revert: "invalid",
+                        start: function(event, ui) {
+                            ui.helper.data('original-parent', $(this).parent());
+                        },
+                        stop: function(event, ui) {
+                            if (ui.helper.data('original-parent').is('#people')) {
+                                ui.helper.remove();
+                            }
+                        }
+                    });
+                    $(this).append(clonedPerson);
+                }
+            }
+        });
+
+        // Make the "people" area droppable
+        $('#people').droppable({
+            accept: ".person",
+            drop: function(event, ui) {
+                if (ui.helper.data('original-parent').hasClass('club')) {
+                    ui.helper.remove();
+                }
+            }
+        });
+    }
+
+    function checkOddtownEventown() {
+        if (checkEmptyClubs()) {
+            alert("Please ensure no club is left empty before checking Oddtown or Eventown.");
+            return;
+        }
+
+        if (checkDuplicateSets()) {
+            alert("Each club must have a unique set of members. Please correct the duplicates.");
+            return;
+        }
+
+        const clubs = [];
+        $('.club').each(function() {
+            const clubMembers = [];
+            $(this).find('.person').each(function() {
+                clubMembers.push($(this).data('id'));
+            });
+            clubs.push(clubMembers);
+        });
+
+        $.ajax({
+            url: '/',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                num_people: $('#num_people').val(),
+                num_clubs: $('#num_clubs').val(),
+                clubs: clubs,
+                town_type:$('#town_type').val(),
+            }),
+            success: function(response) {
+                $('#result-text').text(response.result);
+                $('#result').show();
+            },
+            error: function(error) {
+                $('#result-text').text('Error: ' + error.responseText);
+                $('#result').show();
+            }
+        });
+    }
+
+    function checkEmptyClubs() {
+        if($('#town_type').val() == '1' ){
+            return false;
+        };
+        let isEmpty = false;
+        $('.club').each(function() {
+            if ($(this).find('.person').length === 0) {
+                isEmpty = true;
+                return false; // Exit the loop early if found empty club
+            }
+        });
+        return isEmpty;
+    }
+
+    function checkDuplicateSets() {
+        const clubSets = [];
+        let duplicateFound = false;
+
+        $('.club').each(function() {
+            const clubMembers = [];
+            $(this).find('.person').each(function() {
+                clubMembers.push($(this).data('id'));
+            });
+
+            // Sort the array of members to compare sets regardless of order
+            clubMembers.sort();
+
+            // Check if this set of members is already in clubSets
+            if (clubSets.some(set => arraysEqual(set, clubMembers))) {
+                duplicateFound = true;
+                return false; // Exit the loop early if duplicate found
+            }
+
+            clubSets.push(clubMembers);
+        });
+
+        return duplicateFound;
+    }
+
+    function arraysEqual(arr1, arr2) {
+        if (arr1.length !== arr2.length) return false;
+        for (let i = 0; i < arr1.length; i++) {
+            if (arr1[i] !== arr2[i]) return false;
+        }
+        return true;
+    }
+
+    // Horizontal scrolling functionality
+    $('#scroll-left').on('click', function() {
+        $('#clubs-container').animate({ scrollLeft: '-=200' }, 300);
+    });
+
+    $('#scroll-right').on('click', function() {
+        $('#clubs-container').animate({ scrollLeft: '+=200' }, 300);
+    });
+
+    // Modal functionality
+    var infoModal = $('#infoModal');
+    var howToPlayModal = $('#howToPlayModal');
+    var infoBtn = $('#info-button');
+    var howToPlayBtn = $('#how-to-play-button');
+    var span = $('.close');
+
+    infoBtn.on('click', function() {
+        infoModal.show();
+    });
+
+    howToPlayBtn.on('click', function() {
+        howToPlayModal.show();
+    });
+
+    span.on('click', function() {
+        $(this).closest('.modal').hide();
+    });
+
+    $(window).on('click', function(event) {
+        if ($(event.target).is(infoModal)) {
+            infoModal.hide();
+        }
+        if ($(event.target).is(howToPlayModal)) {
+            howToPlayModal.hide();
+        }
+    });
+});
+
+
+ function checkScreenSize() {
+        if (window.innerWidth < 768) { // Adjust the width as needed
+            document.getElementById('error-message').style.display = 'block';
+            document.querySelector('.container').style.display = 'none';
+        } else {
+            document.getElementById('error-message').style.display = 'none';
+            document.querySelector('.container').style.display = 'block';
+        }
+    }
+
+    // Run the check on load
+    window.onload = checkScreenSize;
+
+    // Run the check on resize
+    window.onresize = checkScreenSize;
+
+    </script>
+</body>
+</html>
+
 
